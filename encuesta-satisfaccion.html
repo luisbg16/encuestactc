@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encuesta de Satisfacción — Club Turístico Cooperativo</title>
+    <style>
+        :root {
+            --blue:        #1565C0;
+            --blue-dark:   #0D47A1;
+            --blue-light:  #E3F2FD;
+            --yellow:      #F9C007;
+            --yellow-dark: #E6B000;
+            --yellow-light:#FFFDE7;
+            --green:       #2E7D32;
+            --green-med:   #388E3C;
+            --green-light: #E8F5E9;
+            --white:       #FFFFFF;
+            --gray-bg:     #F4F6FA;
+            --gray-text:   #555;
+            --shadow:      0 4px 24px rgba(21,101,192,.13);
+            --radius:      14px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--gray-bg);
+            color: #222;
+            min-height: 100vh;
+        }
+
+        /* ── NAVBAR ── */
+        nav {
+            background: var(--blue);
+            height: 68px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,.25);
+            position: sticky;
+            top: 0;
+            z-index: 200;
+        }
+        nav img { height: 48px; object-fit: contain; }
+        nav .nav-subtitle {
+            color: rgba(255,255,255,.85);
+            font-size: .95rem;
+            font-weight: 600;
+            letter-spacing: .3px;
+        }
+
+        /* ── HERO ── */
+        .hero {
+            background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue) 60%, #1976D2 100%);
+            color: white;
+            text-align: center;
+            padding: 2.8rem 1.5rem 2.2rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -60px; right: -60px;
+            width: 220px; height: 220px;
+            background: rgba(255,255,255,.06);
+            border-radius: 50%;
+        }
+        .hero::after {
+            content: '';
+            position: absolute;
+            bottom: -80px; left: -40px;
+            width: 260px; height: 260px;
+            background: rgba(249,192,7,.07);
+            border-radius: 50%;
+        }
+        .hero h1 { font-size: 1.9rem; font-weight: 800; margin-bottom: .5rem; }
+        .hero p { font-size: 1rem; opacity: .85; }
+        .hero-badge {
+            display: inline-block;
+            background: var(--yellow);
+            color: #333;
+            font-size: .78rem;
+            font-weight: 700;
+            letter-spacing: .5px;
+            padding: .28rem .9rem;
+            border-radius: 20px;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+        }
+
+        /* ── PROGRESS ── */
+        .progress-wrap {
+            max-width: 820px;
+            margin: 1.6rem auto 0;
+            padding: 0 1rem;
+        }
+        .progress-label {
+            font-size: .8rem;
+            color: var(--gray-text);
+            text-align: right;
+            margin-bottom: .35rem;
+            font-weight: 600;
+        }
+        .progress-track {
+            background: #dde3ee;
+            border-radius: 8px;
+            height: 9px;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 8px;
+            width: 0%;
+            background: linear-gradient(90deg, var(--yellow), var(--green-med));
+            transition: width .4s cubic-bezier(.4,0,.2,1);
+        }
+
+        /* ── CONTAINER ── */
+        .container {
+            max-width: 820px;
+            margin: 1.6rem auto 4rem;
+            padding: 0 1rem;
+        }
+
+        /* ── SECTION HEADER ── */
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: .9rem;
+            margin: 2.2rem 0 1rem;
+        }
+        .section-header .sec-badge {
+            background: var(--blue);
+            color: white;
+            font-size: .75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .6px;
+            padding: .3rem .85rem;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+        .section-header.food .sec-badge { background: var(--green); }
+        .section-header.general .sec-badge { background: #7B1FA2; }
+        .section-header hr { flex: 1; border: none; border-top: 2px solid #dde3ee; }
+
+        /* ── QUESTION CARD ── */
+        .q-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 1.4rem 1.8rem;
+            margin-bottom: 1.2rem;
+            box-shadow: var(--shadow);
+            border-left: 5px solid var(--blue);
+            transition: transform .2s, box-shadow .2s;
+        }
+        .q-card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(21,101,192,.17); }
+        .q-card.food  { border-left-color: var(--green); }
+        .q-card.invoice-card { border-left-color: var(--yellow-dark); background: var(--yellow-light); }
+        .q-card.general { border-left-color: #7B1FA2; }
+
+        .q-num {
+            font-size: .7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .9px;
+            color: var(--blue);
+            margin-bottom: .4rem;
+        }
+        .q-card.food .q-num    { color: var(--green); }
+        .q-card.invoice-card .q-num { color: var(--yellow-dark); }
+        .q-card.general .q-num { color: #7B1FA2; }
+
+        .q-text {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1a1a2e;
+            margin-bottom: 1rem;
+            line-height: 1.45;
+        }
+
+        /* ── OPTIONS ── */
+        .opts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .65rem;
+        }
+        .opt {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            background: var(--gray-bg);
+            border: 2px solid #dde3ee;
+            border-radius: 10px;
+            padding: .55rem 1.1rem;
+            cursor: pointer;
+            transition: all .18s;
+            font-size: .93rem;
+            user-select: none;
+            font-weight: 500;
+        }
+        .opt:hover                         { border-color: var(--blue); background: var(--blue-light); }
+        .opt:has(input:checked)            { border-color: var(--blue); background: var(--blue-light); color: var(--blue); font-weight: 700; }
+        .q-card.food .opt:hover,
+        .q-card.food .opt:has(input:checked) { border-color: var(--green); background: var(--green-light); color: var(--green); }
+        .q-card.general .opt:hover,
+        .q-card.general .opt:has(input:checked) { border-color: #7B1FA2; background: #F3E5F5; color: #7B1FA2; }
+
+        .opt input[type="radio"] {
+            accent-color: var(--blue);
+            width: 17px; height: 17px;
+            flex-shrink: 0;
+        }
+        .q-card.food .opt input[type="radio"]    { accent-color: var(--green); }
+        .q-card.general .opt input[type="radio"] { accent-color: #7B1FA2; }
+
+        /* ── INVOICE INPUT ── */
+        .inv-input {
+            width: 100%;
+            padding: .75rem 1.1rem;
+            border: 2px solid #dde3ee;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-family: inherit;
+            background: white;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .inv-input:focus {
+            outline: none;
+            border-color: var(--yellow-dark);
+            box-shadow: 0 0 0 3px rgba(249,192,7,.22);
+        }
+
+        /* ── TEXTAREA ── */
+        .open-area {
+            width: 100%;
+            padding: .75rem 1.1rem;
+            border: 2px solid #dde3ee;
+            border-radius: 10px;
+            font-size: .95rem;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 100px;
+            transition: border-color .2s;
+        }
+        .open-area:focus {
+            outline: none;
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(21,101,192,.11);
+        }
+
+        /* ── VALIDATION ── */
+        .err-msg {
+            display: none;
+            color: #C62828;
+            font-size: .8rem;
+            margin-top: .5rem;
+            font-weight: 600;
+        }
+        .q-card.has-error { border-left-color: #C62828 !important; animation: shake .3s ease; }
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* ── SUBMIT BUTTON ── */
+        .btn-submit {
+            width: 100%;
+            padding: 1.05rem;
+            background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 1.1rem;
+            font-weight: 800;
+            letter-spacing: .4px;
+            cursor: pointer;
+            box-shadow: 0 5px 18px rgba(13,71,161,.35);
+            transition: transform .2s, box-shadow .2s;
+            margin-top: .5rem;
+        }
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(13,71,161,.45);
+        }
+        .btn-submit:active { transform: translateY(0); }
+
+        /* ── SUCCESS ── */
+        #success-view {
+            display: none;
+            text-align: center;
+            background: white;
+            border-radius: 20px;
+            padding: 3.5rem 2rem;
+            box-shadow: var(--shadow);
+        }
+        .success-icon { font-size: 4.5rem; margin-bottom: 1rem; }
+        .success-title { font-size: 1.8rem; font-weight: 800; color: var(--green); margin-bottom: .5rem; }
+        .success-sub { color: var(--gray-text); margin-bottom: 2rem; line-height: 1.6; }
+        .btn-new {
+            background: var(--blue);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: .75rem 2.2rem;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background .2s;
+        }
+        .btn-new:hover { background: var(--blue-dark); }
+
+        /* ── ADMIN LINK ── */
+        .admin-hint {
+            text-align: center;
+            margin-top: 1.2rem;
+            font-size: .78rem;
+        }
+        .admin-hint a { color: #b0b8c9; text-decoration: none; }
+        .admin-hint a:hover { color: var(--blue); }
+
+        /* ── ADMIN PANEL ── */
+        #admin-view { display: none; }
+
+        .admin-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .admin-topbar h2 { font-size: 1.4rem; color: var(--blue); font-weight: 800; }
+        .admin-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+
+        .btn-csv   { background: var(--green); color: white; border: none; border-radius: 8px; padding: .6rem 1.2rem; cursor: pointer; font-size: .88rem; font-weight: 700; }
+        .btn-del   { background: #C62828; color: white; border: none; border-radius: 8px; padding: .6rem 1.2rem; cursor: pointer; font-size: .88rem; font-weight: 700; }
+        .btn-back  { background: var(--blue-light); color: var(--blue); border: none; border-radius: 8px; padding: .6rem 1.2rem; cursor: pointer; font-size: .88rem; font-weight: 700; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.8rem;
+        }
+        .stat-box {
+            background: white;
+            border-radius: 12px;
+            padding: 1.2rem 1rem;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+        .stat-num { font-size: 2.1rem; font-weight: 800; color: var(--blue); }
+        .stat-lbl { font-size: .72rem; color: var(--gray-text); text-transform: uppercase; letter-spacing: .5px; margin-top: .2rem; }
+
+        .table-scroll {
+            overflow-x: auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+        }
+        table { width: 100%; border-collapse: collapse; font-size: .82rem; min-width: 900px; }
+        thead tr { background: var(--blue); color: white; }
+        th { padding: .75rem 1rem; text-align: left; font-weight: 700; white-space: nowrap; }
+        tbody tr { border-bottom: 1px solid #f0f3f8; transition: background .15s; }
+        tbody tr:hover { background: var(--blue-light); }
+        td { padding: .6rem 1rem; color: #444; vertical-align: top; }
+        td.mejoras { max-width: 200px; white-space: pre-wrap; word-break: break-word; }
+
+        /* ── FOOTER ── */
+        footer {
+            background: var(--blue-dark);
+            color: rgba(255,255,255,.65);
+            text-align: center;
+            padding: 1.4rem 1rem;
+            font-size: .82rem;
+        }
+        footer strong { color: rgba(255,255,255,.9); }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 600px) {
+            .hero h1 { font-size: 1.45rem; }
+            .q-card { padding: 1.1rem 1.2rem; }
+            .opts { flex-direction: column; }
+            nav .nav-subtitle { font-size: .8rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════ NAVBAR -->
+<nav>
+    <img src="horizontal club.png" alt="Club Turístico Cooperativo" />
+    <span class="nav-subtitle">🍽️ Encuesta de Satisfacción</span>
+</nav>
+
+<!-- ════════════════════════════════════════ HERO -->
+<div class="hero">
+    <div class="hero-badge">Su opinión nos importa</div>
+    <h1>🍽️ Encuesta de Satisfacción del Servicio y la Comida</h1>
+    <p>Comparta su experiencia y ayúdenos a mejorar cada día para usted.</p>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-wrap">
+    <div class="progress-label" id="prog-label">0 de 13 preguntas completadas</div>
+    <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+</div>
+
+<!-- ════════════════════════════════════════ MAIN CONTAINER -->
+<div class="container">
+
+    <!-- ─── SURVEY VIEW ─── -->
+    <div id="survey-view">
+        <form id="survey-form" novalidate>
+
+            <!-- ── DATOS DE VISITA ── -->
+            <div class="section-header">
+                <span class="sec-badge">📋 Datos de la visita</span>
+                <hr>
+            </div>
+
+            <!-- FACTURA -->
+            <div class="q-card invoice-card" id="q-factura">
+                <div class="q-num">Información de factura</div>
+                <div class="q-text">Número de factura</div>
+                <input type="text" class="inv-input" id="factura" name="factura"
+                    placeholder="Ej: F-2024-00123" autocomplete="off" />
+                <div class="err-msg" id="err-factura">⚠️ Por favor ingrese el número de factura.</div>
+            </div>
+
+            <!-- ── SECCIÓN 1: PERSONAL ── -->
+            <div class="section-header">
+                <span class="sec-badge">🤝 Sección 1 — Atención del Personal</span>
+                <hr>
+            </div>
+
+            <!-- Q1 -->
+            <div class="q-card" id="q1">
+                <div class="q-num">Pregunta 1 de 12</div>
+                <div class="q-text">¿Cómo calificaría la atención recibida por nuestro personal?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q1" value="Excelente"><span>⭐⭐⭐⭐ Excelente</span></label>
+                    <label class="opt"><input type="radio" name="q1" value="Buena"><span>⭐⭐⭐ Buena</span></label>
+                    <label class="opt"><input type="radio" name="q1" value="Regular"><span>⭐⭐ Regular</span></label>
+                    <label class="opt"><input type="radio" name="q1" value="Mala"><span>⭐ Mala</span></label>
+                </div>
+                <div class="err-msg" id="err-q1">⚠️ Por favor seleccione una opción.</div>
+            </div>
+
+            <!-- Q2 -->
+            <div class="q-card" id="q2">
+                <div class="q-num">Pregunta 2 de 12</div>
+                <div class="q-text">¿El personal fue amable y cordial?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q2" value="Sí"><span>✅ Sí</span></label>
+                    <label class="opt"><input type="radio" name="q2" value="No"><span>❌ No</span></label>
+                </div>
+                <div class="err-msg" id="err-q2">⚠️ Por favor seleccione una opción.</div>
+            </div>
+
+            <!-- Q3 -->
+            <div class="q-card" id="q3">
+                <div class="q-num">Pregunta 3 de 12</div>
+                <div class="q-text">¿El tiempo de atención fue adecuado?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q3" value="Sí"><span>✅ Sí</span></label>
+                    <label class="opt"><input type="radio" name="q3" value="No"><span>❌ No</span></label>
+                </div>
+                <div class="err-msg" id="err-q3">⚠️ Por favor seleccione una opción.</div>
+            </div>
+
+            <!-- Q4 -->
+            <div class="q-card" id="q4">
+                <div class="q-num">Pregunta 4 de 12</div>
+                <div class="q-text">¿El personal mostró conocimiento del menú?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q4" value="Sí"><span>✅ Sí</span></label>
+                    <label class="opt"><input type="radio" name="q4" value="No"><span>❌ No</span></label>
+                    <label class="opt"><input type="radio" name="q4" value="No estoy seguro/a"><span>🤔 No estoy seguro/a</span></label>
+                </div>
+                <div class="err-msg" id="err-q4">⚠️ Por favor seleccione una opción.</div>
+            </div>
+
+            <!-- ── SECCIÓN 2: COMIDA ── -->
+            <div class="section-header food">
+                <span class="sec-badge">🍽️ Sección 2 — Calidad de la Comida</span>
+                <hr>
+            </div>
+
+            <!-- Q5 -->
+            <div class="q-card food" id="q5">
+                <div class="q-num">Pregunta 5 de 12</div>
+                <div class="q-text">¿Cómo calificaría la calidad de la comida?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q5" value="Excelente"><span>⭐⭐⭐⭐ Excelente</span></label>
+                    <label class="opt"><input type="radio" name="q5" value="Buena"><span>⭐⭐⭐ Buena</span></label>
+                    <label class="opt"><input type="radio" name="q5" value="Regular"><span>⭐⭐ Regular</span></label>
+                    <label class="opt"><input type="radio" name="q5" value="Mala"><span>⭐ Mala</span></label>
+                </div>
+                <div class="err-msg" id="err-q5">⚠️ Por favor seleccione una opción.</div>
+            </div>
+
+            <!-- Q6 -->
+            <div class="q-card food" id="q6">
+                <div class="q-num">Pregunta 6 de 12</div>
+                <div class="q-text">¿La presentación de los platos fue atractiva?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q6" value="Sí"><span>✅ Sí</span></label>
+                    <label class="opt"><input type="radio" name="q6" value="No"><span>❌ No</span></label>
+                </div>
+                <div class="err-msg" id="err-q6">⚠️ Por favor seleccione una opción.</div>
+            </div>
+
+            <!-- Q7 -->
+            <div class="q-card food" id="q7">
+                <div class="q-num">Pregunta 7 de 12</div>
+                <div class="q-text">¿La comida cumplió con sus expectativas?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q7" value="Sí"><span>✅ Sí</span></label>
+                    <label class="opt"><input type="radio" name="q7" value="No"><span>❌ No</span></label>
+                </div>
+                <div class="err-msg" id="err-q7">⚠️ Por favor seleccione una opción.</div>
+            </div>
+
+            <!-- Q8 -->
+            <div class="q-card food" id="q8">
+                <div class="q-num">Pregunta 8 de 12</div>
+                <div class="q-text">¿El tiempo de entrega de la comida fue adecuado?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q8" value="Sí"><span>✅ Sí</span></label>
+                    <label class="opt"><input type="radio" name="q8" value="No"><span>❌ No</span></label>
+                </div>
+                <div class="err-msg" id="err-q8">⚠️ Por favor seleccione una opción.</div>
+            </div>
+
+            <!-- Q9 -->
+            <div class="q-card food" id="q9">
+                <div class="q-num">Pregunta 9 de 12</div>
+                <div class="q-text">¿Qué le pareció el sabor de la comida?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q9" value="Excelente"><span>😍 Excelente</span></label>
+                    <label class="opt"><input type="radio" name="q9" value="Bueno"><span>😊 Bueno</span></label>
+                    <label class="opt"><input type="radio" name="q9" value="Regular"><span>😐 Regular</span></label>
+                    <label class="opt"><input type="radio" name="q9" value="Malo"><span>😕 Malo</span></label>
+                </div>
+                <div class="err-msg" id="err-q9">⚠️ Por favor seleccione una opción.</div>
+            </div>
+
+            <!-- ── SECCIÓN 3: EXPERIENCIA GENERAL ── -->
+            <div class="section-header general">
+                <span class="sec-badge">⭐ Sección 3 — Experiencia General</span>
+                <hr>
+            </div>
+
+            <!-- Q10 -->
+            <div class="q-card general" id="q10">
+                <div class="q-num">Pregunta 10 de 12</div>
+                <div class="q-text">¿Se sintió bien atendido/a durante su visita?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q10" value="Sí"><span>✅ Sí</span></label>
+                    <label class="opt"><input type="radio" name="q10" value="No"><span>❌ No</span></label>
+                </div>
+                <div class="err-msg" id="err-q10">⚠️ Por favor seleccione una opción.</div>
+            </div>
+
+            <!-- Q11 (abierta) -->
+            <div class="q-card general" id="q11">
+                <div class="q-num">Pregunta 11 de 12 — Opcional</div>
+                <div class="q-text">¿Qué podríamos mejorar en nuestro servicio o comida?</div>
+                <textarea class="open-area" name="q11" id="q11-txt"
+                    placeholder="Escriba aquí sus sugerencias o comentarios..."></textarea>
+            </div>
+
+            <!-- Q12 -->
+            <div class="q-card general" id="q12">
+                <div class="q-num">Pregunta 12 de 12</div>
+                <div class="q-text">¿Recomendaría nuestro restaurante a otras personas?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q12" value="Sí"><span>👍 Sí, lo recomendaría</span></label>
+                    <label class="opt"><input type="radio" name="q12" value="No"><span>👎 No lo recomendaría</span></label>
+                </div>
+                <div class="err-msg" id="err-q12">⚠️ Por favor seleccione una opción.</div>
+            </div>
+
+            <button type="submit" class="btn-submit">Enviar mi Encuesta →</button>
+
+            <div class="admin-hint">
+                <a href="#" id="admin-link">Panel de administración</a>
+            </div>
+
+        </form>
+    </div><!-- /survey-view -->
+
+    <!-- ─── SUCCESS VIEW ─── -->
+    <div id="success-view">
+        <div class="success-icon">🎉</div>
+        <div class="success-title">¡Muchas gracias!</div>
+        <div class="success-sub">
+            Su respuesta ha sido registrada con éxito.<br>
+            Su opinión nos ayuda a mejorar la experiencia de todos nuestros visitantes.
+        </div>
+        <button class="btn-new" onclick="resetForm()">Completar otra encuesta</button>
+        <br><br>
+        <a href="#" onclick="goAdmin(); return false;"
+           style="font-size:.82rem; color:#b0b8c9; text-decoration:none;">Ver panel de resultados</a>
+    </div>
+
+    <!-- ─── ADMIN VIEW ─── -->
+    <div id="admin-view">
+        <div class="admin-topbar">
+            <h2>📊 Panel de Resultados</h2>
+            <div class="admin-actions">
+                <button class="btn-csv"  onclick="exportCSV()">⬇️ Exportar CSV</button>
+                <button class="btn-del"  onclick="clearAll()">🗑️ Borrar datos</button>
+                <button class="btn-back" onclick="goSurvey()">← Volver a encuesta</button>
+            </div>
+        </div>
+
+        <div class="stats-grid" id="stats-grid"></div>
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Fecha y Hora</th>
+                        <th>Factura</th>
+                        <th>Atención</th>
+                        <th>Amable</th>
+                        <th>T. Atención</th>
+                        <th>Conoce Menú</th>
+                        <th>Cal. Comida</th>
+                        <th>Presentación</th>
+                        <th>Expectativas</th>
+                        <th>T. Entrega</th>
+                        <th>Sabor</th>
+                        <th>Bien Atendido</th>
+                        <th>Mejoras / Comentarios</th>
+                        <th>Recomienda</th>
+                    </tr>
+                </thead>
+                <tbody id="tbl-body"></tbody>
+            </table>
+        </div>
+    </div><!-- /admin-view -->
+
+</div><!-- /container -->
+
+<!-- ════════════════════════════════════════ FOOTER -->
+<footer>
+    <strong>Club Turístico Cooperativo</strong> — Encuesta de Satisfacción al Cliente &nbsp;|&nbsp; © 2024
+</footer>
+
+<!-- ════════════════════════════════════════ JAVASCRIPT -->
+<script>
+/* ── Storage ── */
+const KEY = 'ctc_encuesta_v1';
+const load  = () => JSON.parse(localStorage.getItem(KEY) || '[]');
+const store = data => localStorage.setItem(KEY, JSON.stringify(data));
+const save  = entry => { const d = load(); d.push(entry); store(d); };
+
+/* ── Progress ── */
+const REQUIRED = ['q1','q2','q3','q4','q5','q6','q7','q8','q9','q10','q12'];
+function updateProgress() {
+    let done = document.getElementById('factura').value.trim() ? 1 : 0;
+    REQUIRED.forEach(n => { if (document.querySelector(`input[name="${n}"]:checked`)) done++; });
+    const total = REQUIRED.length + 1;
+    const pct   = Math.round(done / total * 100);
+    document.getElementById('prog-fill').style.width  = pct + '%';
+    document.getElementById('prog-label').textContent = `${done} de ${total} preguntas completadas`;
+}
+document.querySelectorAll('input, textarea').forEach(el => {
+    el.addEventListener('change', updateProgress);
+    el.addEventListener('input',  updateProgress);
+});
+
+/* ── Form Submit ── */
+document.getElementById('survey-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    let ok = true;
+
+    // Validate factura
+    const fac = document.getElementById('factura').value.trim();
+    const facCard = document.getElementById('q-factura');
+    const facErr  = document.getElementById('err-factura');
+    if (!fac) {
+        facErr.style.display  = 'block';
+        facCard.classList.add('has-error');
+        ok = false;
+    } else {
+        facErr.style.display  = 'none';
+        facCard.classList.remove('has-error');
+    }
+
+    // Validate radios
+    REQUIRED.forEach(n => {
+        const sel  = document.querySelector(`input[name="${n}"]:checked`);
+        const card = document.getElementById(n);
+        const err  = document.getElementById('err-' + n);
+        if (!sel) {
+            err.style.display = 'block';
+            card.classList.add('has-error');
+            ok = false;
+        } else {
+            err.style.display = 'none';
+            card.classList.remove('has-error');
+        }
+    });
+
+    if (!ok) {
+        const first = document.querySelector('.has-error');
+        if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+
+    // Collect
+    const now = new Date();
+    const entry = {
+        id:        load().length + 1,
+        timestamp: now.toLocaleDateString('es-CR') + ' ' + now.toLocaleTimeString('es-CR', {hour:'2-digit', minute:'2-digit'}),
+        factura:   fac,
+        q1:  document.querySelector('input[name="q1"]:checked').value,
+        q2:  document.querySelector('input[name="q2"]:checked').value,
+        q3:  document.querySelector('input[name="q3"]:checked').value,
+        q4:  document.querySelector('input[name="q4"]:checked').value,
+        q5:  document.querySelector('input[name="q5"]:checked').value,
+        q6:  document.querySelector('input[name="q6"]:checked').value,
+        q7:  document.querySelector('input[name="q7"]:checked').value,
+        q8:  document.querySelector('input[name="q8"]:checked').value,
+        q9:  document.querySelector('input[name="q9"]:checked').value,
+        q10: document.querySelector('input[name="q10"]:checked').value,
+        q11: document.getElementById('q11-txt').value.trim(),
+        q12: document.querySelector('input[name="q12"]:checked').value
+    };
+    save(entry);
+
+    document.getElementById('survey-view').style.display  = 'none';
+    document.getElementById('success-view').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* ── Admin ── */
+document.getElementById('admin-link').addEventListener('click', function(e) {
+    e.preventDefault();
+    goAdmin();
+});
+
+function goAdmin() {
+    document.getElementById('survey-view').style.display  = 'none';
+    document.getElementById('success-view').style.display = 'none';
+    document.getElementById('admin-view').style.display   = 'block';
+    renderAdmin();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function goSurvey() {
+    document.getElementById('admin-view').style.display   = 'none';
+    document.getElementById('success-view').style.display = 'none';
+    document.getElementById('survey-view').style.display  = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderAdmin() {
+    const data  = load();
+    const total = data.length;
+
+    // Stats
+    const recSi  = data.filter(r => r.q12  === 'Sí').length;
+    const atExc  = data.filter(r => r.q1   === 'Excelente').length;
+    const comExc = data.filter(r => r.q5   === 'Excelente').length;
+    const recPct = total > 0 ? Math.round(recSi / total * 100) : 0;
+
+    document.getElementById('stats-grid').innerHTML = `
+        <div class="stat-box">
+            <div class="stat-num">${total}</div>
+            <div class="stat-lbl">Respuestas totales</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-num" style="color:var(--green)">${recPct}%</div>
+            <div class="stat-lbl">Recomienda el restaurante</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-num" style="color:var(--yellow-dark)">${atExc}</div>
+            <div class="stat-lbl">Atención Excelente</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-num" style="color:var(--green)">${comExc}</div>
+            <div class="stat-lbl">Comida Excelente</div>
+        </div>
+    `;
+
+    // Table
+    const tbody = document.getElementById('tbl-body');
+    if (total === 0) {
+        tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;padding:2.5rem;color:#aaa;">Aún no hay respuestas registradas.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = data.map(r => `
+        <tr>
+            <td>${r.id}</td>
+            <td style="white-space:nowrap">${r.timestamp}</td>
+            <td><strong>${r.factura}</strong></td>
+            <td>${r.q1}</td>
+            <td>${r.q2}</td>
+            <td>${r.q3}</td>
+            <td>${r.q4}</td>
+            <td>${r.q5}</td>
+            <td>${r.q6}</td>
+            <td>${r.q7}</td>
+            <td>${r.q8}</td>
+            <td>${r.q9}</td>
+            <td>${r.q10}</td>
+            <td class="mejoras">${r.q11 || '—'}</td>
+            <td>${r.q12}</td>
+        </tr>
+    `).join('');
+}
+
+/* ── Export CSV ── */
+function exportCSV() {
+    const data = load();
+    if (!data.length) { alert('No hay respuestas para exportar.'); return; }
+    const headers = [
+        '#','Fecha/Hora','Factura',
+        'Atención Personal','Amabilidad','Tiempo Atención','Conocimiento Menú',
+        'Calidad Comida','Presentación','Expectativas','Tiempo Entrega','Sabor',
+        'Bien Atendido','Mejoras/Comentarios','Recomienda'
+    ];
+    const esc = v => `"${String(v||'').replace(/"/g,'""')}"`;
+    const rows = data.map(r => [
+        r.id, r.timestamp, r.factura,
+        r.q1, r.q2, r.q3, r.q4,
+        r.q5, r.q6, r.q7, r.q8, r.q9,
+        r.q10, r.q11, r.q12
+    ].map(esc).join(','));
+    const csv  = [headers.map(esc).join(','), ...rows].join('\r\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = `encuesta-ctc-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+/* ── Clear Data ── */
+function clearAll() {
+    if (confirm('¿Seguro que desea eliminar TODAS las respuestas? Esta acción no se puede deshacer.')) {
+        localStorage.removeItem(KEY);
+        renderAdmin();
+    }
+}
+
+/* ── Reset Form ── */
+function resetForm() {
+    document.getElementById('survey-form').reset();
+    document.querySelectorAll('.err-msg').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.has-error').forEach(el => el.classList.remove('has-error'));
+    updateProgress();
+    goSurvey();
+}
+</script>
+</body>
+</html>

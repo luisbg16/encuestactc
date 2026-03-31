@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administración — Club Turístico Cooperativo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --blue:     #1565C0;
+            --blue-dk:  #0D47A1;
+            --blue-lt:  #E8F0FE;
+            --yellow:   #F9C007;
+            --green:    #2E7D32;
+            --green-lt: #E8F5E9;
+            --purple:   #6A1B9A;
+            --purple-lt:#F3E5F5;
+            --red:      #DC2626;
+            --red-lt:   #FEF2F2;
+            --gray-bg:  #F5F7FA;
+            --gray-bd:  #E0E5EF;
+            --text:     #111827;
+            --muted:    #6B7280;
+            --shadow:   0 2px 16px rgba(21,101,192,.10);
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--gray-bg);
+            color: var(--text);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Loader ── */
+        #app-loader {
+            position: fixed; inset: 0;
+            background: #fff;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 999;
+        }
+        .spinner {
+            width: 36px; height: 36px;
+            border: 3px solid var(--gray-bd);
+            border-top-color: var(--blue);
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ════════════ LOGIN ════════════ */
+        #login-view {
+            display: none;
+            min-height: 100vh;
+            align-items: center; justify-content: center;
+            padding: 1.5rem;
+        }
+        #login-view.visible { display: flex; }
+        .login-card {
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 4px 32px rgba(21,101,192,.14);
+            padding: 2.5rem 2.25rem;
+            width: 100%; max-width: 420px;
+        }
+        .login-logo { display: block; height: 44px; object-fit: contain; margin: 0 auto 1.5rem; }
+        .login-title { font-size: 1.4rem; font-weight: 800; text-align: center; margin-bottom: .3rem; }
+        .login-sub   { font-size: .85rem; color: var(--muted); text-align: center; margin-bottom: 1.8rem; }
+        .field { margin-bottom: 1.1rem; }
+        .field label { display: block; font-size: .75rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); margin-bottom: .4rem; }
+        .field input {
+            width: 100%; padding: .7rem .95rem;
+            font-family: inherit; font-size: .95rem; font-weight: 500;
+            border: 1.5px solid var(--gray-bd); border-radius: 8px;
+            background: #fff; color: var(--text);
+            transition: border-color .18s, box-shadow .18s;
+        }
+        .field input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(21,101,192,.12); }
+        .btn-login {
+            width: 100%; padding: .85rem;
+            font-family: inherit; font-size: .975rem; font-weight: 700;
+            background: var(--blue); color: #fff; border: none; border-radius: 8px;
+            cursor: pointer; margin-top: .4rem;
+            transition: background .18s;
+        }
+        .btn-login:hover    { background: var(--blue-dk); }
+        .btn-login:disabled { opacity: .6; cursor: not-allowed; }
+        .login-error {
+            display: none; margin-top: .9rem; padding: .7rem .9rem;
+            background: var(--red-lt); border: 1.5px solid #FECACA;
+            border-radius: 8px; font-size: .83rem; font-weight: 600;
+            color: var(--red); text-align: center;
+        }
+
+        /* ════════════ DASHBOARD ════════════ */
+        #dash-view { display: none; }
+        #dash-view.visible { display: block; }
+
+        .topbar {
+            background: var(--blue); height: 64px;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,.22);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 1rem; }
+        .topbar img  { height: 38px; object-fit: contain; }
+        .topbar-title { font-size: .9rem; font-weight: 700; color: rgba(255,255,255,.9); }
+        .topbar-badge {
+            font-size: .68rem; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+            background: rgba(255,255,255,.18); border-radius: 20px;
+            padding: .2rem .7rem; color: rgba(255,255,255,.9);
+        }
+        .topbar-right { display: flex; align-items: center; gap: .75rem; }
+        .topbar-email { font-size: .8rem; color: rgba(255,255,255,.7); font-weight: 500; }
+        .btn-logout {
+            font-family: inherit; font-size: .8rem; font-weight: 700;
+            background: rgba(255,255,255,.15); color: rgba(255,255,255,.9);
+            border: 1px solid rgba(255,255,255,.25); border-radius: 6px;
+            padding: .4rem .9rem; cursor: pointer; transition: background .15s;
+        }
+        .btn-logout:hover { background: rgba(255,255,255,.25); }
+
+        /* ── Dashboard body ── */
+        .dash-body { max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem 4rem; }
+        .dash-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.6rem; flex-wrap: wrap; gap: 1rem; }
+        .dash-header h1 { font-size: 1.35rem; font-weight: 800; }
+        .dash-header p  { font-size: .85rem; color: var(--muted); margin-top: .2rem; }
+        .dash-actions   { display: flex; gap: .6rem; flex-wrap: wrap; }
+
+        .btn-action {
+            font-family: inherit; font-size: .83rem; font-weight: 700;
+            border: none; border-radius: 7px; padding: .55rem 1.1rem; cursor: pointer;
+            transition: opacity .15s;
+        }
+        .btn-action:hover  { opacity: .85; }
+        .btn-excel   { background: #1D6F42; color: #fff; }
+        .btn-refresh { background: var(--blue-lt); color: var(--blue); border: 1.5px solid #C5D8F8; }
+        .btn-refresh:hover { background: #D0E4FF; opacity: 1; }
+
+        /* ── Stats ── */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.8rem; }
+        .stat-box { background: #fff; border-radius: 12px; padding: 1.2rem 1.1rem; box-shadow: var(--shadow); border-top: 3px solid var(--blue); }
+        .stat-box.green  { border-top-color: var(--green); }
+        .stat-box.yellow { border-top-color: var(--yellow); }
+        .stat-box.purple { border-top-color: var(--purple); }
+        .stat-num { font-size: 2rem; font-weight: 800; color: var(--blue); line-height: 1; margin-bottom: .3rem; }
+        .stat-box.green  .stat-num { color: var(--green); }
+        .stat-box.yellow .stat-num { color: #8B6914; }
+        .stat-box.purple .stat-num { color: var(--purple); }
+        .stat-lbl { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+
+        /* ── Table ── */
+        .table-wrap { background: #fff; border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+        .table-toolbar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 1rem 1.25rem; border-bottom: 1.5px solid var(--gray-bd);
+            gap: .75rem; flex-wrap: wrap;
+        }
+        .toolbar-left { display: flex; align-items: center; gap: .75rem; }
+        .table-toolbar strong { font-size: .875rem; font-weight: 700; }
+        .hint-click { font-size: .75rem; color: var(--muted); font-weight: 500; }
+        .search-input {
+            font-family: inherit; font-size: .85rem;
+            padding: .45rem .9rem; border: 1.5px solid var(--gray-bd); border-radius: 7px;
+            background: var(--gray-bg); color: var(--text); width: 220px; transition: border-color .18s;
+        }
+        .search-input:focus { outline: none; border-color: var(--blue); }
+
+        .tbl-scroll { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: .82rem; min-width: 1000px; }
+        thead tr { background: var(--blue); color: #fff; }
+        th { padding: .7rem 1rem; text-align: left; font-weight: 700; white-space: nowrap; }
+        tbody tr {
+            border-bottom: 1px solid #F0F3F8; cursor: pointer;
+            transition: background .12s;
+        }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: var(--blue-lt); }
+        td { padding: .6rem 1rem; color: #374151; }
+        td.mejoras-cell { max-width: 160px; white-space: pre-wrap; word-break: break-word; font-size: .78rem; }
+
+        .badge { display: inline-block; font-size: .73rem; font-weight: 700; padding: .2rem .65rem; border-radius: 20px; }
+        .badge-green  { background: var(--green-lt); color: var(--green); }
+        .badge-blue   { background: var(--blue-lt);  color: var(--blue); }
+        .badge-amber  { background: #FEF9C3; color: #92400E; }
+        .badge-red    { background: var(--red-lt); color: var(--red); }
+        .badge-gray   { background: #F3F4F6; color: #6B7280; }
+
+        .empty-row td { text-align: center; padding: 3rem 1rem; color: var(--muted); font-size: .9rem; }
+
+        /* ── Pagination ── */
+        .pagination {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: .9rem 1.25rem; border-top: 1.5px solid var(--gray-bd);
+            font-size: .8rem; color: var(--muted); flex-wrap: wrap; gap: .5rem;
+        }
+        .page-btns { display: flex; gap: .4rem; }
+        .page-btn {
+            font-family: inherit; font-size: .8rem; font-weight: 600;
+            padding: .35rem .75rem; border: 1.5px solid var(--gray-bd);
+            border-radius: 6px; background: #fff; cursor: pointer; transition: all .15s;
+        }
+        .page-btn:hover    { border-color: var(--blue); color: var(--blue); }
+        .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+        /* ════════════ MODAL DE DETALLE ════════════ */
+        .modal-overlay {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(17, 24, 39, 0.55);
+            backdrop-filter: blur(3px);
+            z-index: 500;
+            padding: 1.5rem;
+            align-items: center; justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+
+        .modal-card {
+            background: #fff;
+            border-radius: 18px;
+            box-shadow: 0 20px 60px rgba(0,0,0,.22);
+            width: 100%; max-width: 680px;
+            max-height: 90vh;
+            display: flex; flex-direction: column;
+            animation: modalIn .22s ease;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: translateY(12px) scale(.98); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .modal-header {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            padding: 1.4rem 1.6rem 1rem;
+            border-bottom: 1.5px solid var(--gray-bd);
+            gap: 1rem;
+            flex-shrink: 0;
+        }
+        .modal-header-info {}
+        .modal-title { font-size: 1.1rem; font-weight: 800; color: var(--text); }
+        .modal-meta  { font-size: .8rem; color: var(--muted); margin-top: .25rem; }
+
+        .btn-close {
+            background: var(--gray-bg); border: 1.5px solid var(--gray-bd);
+            border-radius: 8px; padding: .4rem .75rem;
+            font-family: inherit; font-size: .85rem; font-weight: 700; color: var(--muted);
+            cursor: pointer; transition: all .15s; flex-shrink: 0;
+        }
+        .btn-close:hover { background: var(--red-lt); border-color: #FECACA; color: var(--red); }
+
+        .modal-body { overflow-y: auto; padding: 1.25rem 1.6rem 1.6rem; flex: 1; }
+
+        .modal-section { margin-bottom: 1.4rem; }
+        .modal-section-title {
+            font-size: .7rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+            color: var(--blue); padding-bottom: .5rem;
+            border-bottom: 1.5px solid var(--gray-bd); margin-bottom: .9rem;
+        }
+        .modal-section-title.food    { color: var(--green); }
+        .modal-section-title.general { color: var(--purple); }
+
+        .qa-row {
+            display: flex; align-items: flex-start;
+            gap: .75rem; padding: .55rem 0;
+            border-bottom: 1px solid #F5F7FA;
+        }
+        .qa-row:last-child { border-bottom: none; }
+        .qa-q {
+            font-size: .83rem; font-weight: 500; color: var(--muted);
+            flex: 1; line-height: 1.45;
+        }
+        .qa-a {
+            font-size: .83rem; font-weight: 600; color: var(--text);
+            text-align: right; flex-shrink: 0;
+        }
+        .qa-a-open {
+            font-size: .83rem; font-weight: 400; color: var(--text);
+            background: var(--gray-bg); border-radius: 8px;
+            padding: .5rem .75rem; margin-top: .35rem; line-height: 1.5;
+            width: 100%;
+        }
+        .qa-row.open-qa { flex-direction: column; }
+
+        .factura-tag {
+            display: inline-block;
+            background: #FFFDE7; border: 1.5px solid #F9C007;
+            color: #8B6914; font-size: .8rem; font-weight: 700;
+            border-radius: 8px; padding: .3rem .75rem; margin-bottom: 1rem;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 640px) {
+            .topbar-email { display: none; }
+            .dash-body { padding: 0 1rem 3rem; }
+            .search-input { width: 100%; }
+            .modal-card { max-height: 95vh; }
+            .modal-header { padding: 1rem 1.2rem .8rem; }
+            .modal-body { padding: 1rem 1.2rem 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Loader -->
+<div id="app-loader"><div class="spinner"></div></div>
+
+<!-- ═══════════════════ LOGIN ═══════════════════ -->
+<div id="login-view">
+    <div class="login-card">
+        <img class="login-logo" src="../logo_color.png" alt="Club Turístico Cooperativo">
+        <div class="login-title">Panel de Administración</div>
+        <div class="login-sub">Club Turístico Cooperativo</div>
+        <form id="login-form" novalidate>
+            <div class="field">
+                <label for="email">Correo electrónico</label>
+                <input type="email" id="email" placeholder="usuario@ejemplo.com" autocomplete="email" required>
+            </div>
+            <div class="field">
+                <label for="password">Contraseña</label>
+                <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="btn-login" id="btn-login">Iniciar sesión</button>
+            <div class="login-error" id="login-error">Correo o contraseña incorrectos.</div>
+        </form>
+    </div>
+</div>
+
+<!-- ═══════════════════ DASHBOARD ═══════════════════ -->
+<div id="dash-view">
+
+    <div class="topbar">
+        <div class="topbar-left">
+            <img src="../horizontal club.png" alt="Club">
+            <div class="topbar-title">Panel de Administración</div>
+            <span class="topbar-badge">Encuestas</span>
+        </div>
+        <div class="topbar-right">
+            <span class="topbar-email" id="user-email"></span>
+            <button class="btn-logout" onclick="doLogout()">Cerrar sesión</button>
+        </div>
+    </div>
+
+    <div class="dash-body">
+        <div class="dash-header">
+            <div>
+                <h1>Respuestas de la encuesta</h1>
+                <p id="dash-subtitle">Cargando datos...</p>
+            </div>
+            <div class="dash-actions">
+                <button class="btn-action btn-refresh" onclick="loadData()">Actualizar</button>
+                <button class="btn-action btn-excel"   onclick="exportExcel()">Exportar a Excel</button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-box"><div class="stat-num" id="s-total">—</div><div class="stat-lbl">Respuestas totales</div></div>
+            <div class="stat-box green"><div class="stat-num" id="s-rec">—</div><div class="stat-lbl">Recomienda el restaurante</div></div>
+            <div class="stat-box yellow"><div class="stat-num" id="s-at">—</div><div class="stat-lbl">Atención Excelente</div></div>
+            <div class="stat-box purple"><div class="stat-num" id="s-com">—</div><div class="stat-lbl">Comida Excelente</div></div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-wrap">
+            <div class="table-toolbar">
+                <div class="toolbar-left">
+                    <strong id="tbl-count">0 registros</strong>
+                    <span class="hint-click">Haga clic en una fila para ver el detalle</span>
+                </div>
+                <input type="search" class="search-input" id="search-input"
+                    placeholder="Buscar por factura..." oninput="filterTable()">
+            </div>
+            <div class="tbl-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Fecha y hora</th>
+                            <th>Factura</th>
+                            <th>Atención</th>
+                            <th>Amable</th>
+                            <th>T. Atención</th>
+                            <th>Conoce Menú</th>
+                            <th>Cal. Comida</th>
+                            <th>Presentación</th>
+                            <th>Expectativas</th>
+                            <th>T. Entrega</th>
+                            <th>Sabor</th>
+                            <th>Bien Atendido</th>
+                            <th>Mejoras / Comentarios</th>
+                            <th>Recomienda</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbl-body"></tbody>
+                </table>
+            </div>
+            <div class="pagination">
+                <span id="page-info">Página 1 de 1</span>
+                <div class="page-btns">
+                    <button class="page-btn" id="btn-prev" onclick="changePage(-1)" disabled>Anterior</button>
+                    <button class="page-btn" id="btn-next" onclick="changePage(1)"  disabled>Siguiente</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════ MODAL DE DETALLE ═══════════════════ -->
+<div class="modal-overlay" id="detail-modal" onclick="closeModal(event)">
+    <div class="modal-card">
+        <div class="modal-header">
+            <div class="modal-header-info">
+                <div class="modal-title" id="modal-title">Respuesta #—</div>
+                <div class="modal-meta"  id="modal-meta"></div>
+            </div>
+            <button class="btn-close" onclick="closeModalDirect()">Cerrar</button>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+    </div>
+</div>
+
+<script>
+    /* ── Config ── */
+    const SUPABASE_URL = 'https://aqenfykuxpfeflbmumfu.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFxZW5meWt1eHBmZWZsYm11bWZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5MDI5NjQsImV4cCI6MjA5MDQ3ODk2NH0.s6PNj_jMpDfn5EYq7E15JcXjQYjesp-mPCGQo8GduZc';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const PAGE_SIZE = 25;
+    let allData      = [];
+    let filteredData = [];
+    let currentPage  = 1;
+
+    /* ── Boot ── */
+    async function boot() {
+        const { data: { session } } = await sb.auth.getSession();
+        document.getElementById('app-loader').style.display = 'none';
+        if (session) showDash(session.user.email);
+        else         document.getElementById('login-view').classList.add('visible');
+    }
+
+    /* ── Login ── */
+    document.getElementById('login-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const email    = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const btn      = document.getElementById('btn-login');
+        const errEl    = document.getElementById('login-error');
+        btn.disabled = true; btn.textContent = 'Ingresando...'; errEl.style.display = 'none';
+
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error || !data.session) {
+            errEl.style.display = 'block'; btn.disabled = false; btn.textContent = 'Iniciar sesión'; return;
+        }
+        showDash(data.user.email);
+    });
+
+    function showDash(email) {
+        document.getElementById('login-view').classList.remove('visible');
+        document.getElementById('user-email').textContent = email;
+        document.getElementById('dash-view').classList.add('visible');
+        loadData();
+    }
+
+    async function doLogout() {
+        await sb.auth.signOut();
+        document.getElementById('dash-view').classList.remove('visible');
+        document.getElementById('login-view').classList.add('visible');
+        document.getElementById('email').value = ''; document.getElementById('password').value = '';
+    }
+
+    /* ── Load data ── */
+    async function loadData() {
+        document.getElementById('dash-subtitle').textContent = 'Cargando...';
+        const { data, error } = await sb.from('responses').select('*').order('created_at', { ascending: false });
+        if (error) { document.getElementById('dash-subtitle').textContent = 'Error al cargar datos.'; return; }
+        allData = data || [];
+        updateStats();
+        filterTable();
+        const now = new Date().toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('dash-subtitle').textContent =
+            `${allData.length} respuesta${allData.length !== 1 ? 's' : ''} en total · Actualizado a las ${now}`;
+    }
+
+    /* ── Stats ── */
+    function updateStats() {
+        const n     = allData.length;
+        const recSi = allData.filter(r => r.q12_recomienda === 'Sí').length;
+        document.getElementById('s-total').textContent = n;
+        document.getElementById('s-rec').textContent   = n > 0 ? Math.round(recSi / n * 100) + '%' : '—';
+        document.getElementById('s-at').textContent    = allData.filter(r => r.q1_atencion === 'Excelente').length;
+        document.getElementById('s-com').textContent   = allData.filter(r => r.q5_calidad  === 'Excelente').length;
+    }
+
+    /* ── Filter ── */
+    function filterTable() {
+        const q = (document.getElementById('search-input').value || '').toLowerCase();
+        filteredData = q ? allData.filter(r => (r.factura||'').toLowerCase().includes(q)) : [...allData];
+        currentPage = 1;
+        renderTable();
+    }
+
+    /* ── Render table ── */
+    function renderTable() {
+        const total = filteredData.length;
+        const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+        const start = (currentPage - 1) * PAGE_SIZE;
+        const slice = filteredData.slice(start, start + PAGE_SIZE);
+
+        document.getElementById('tbl-count').textContent = `${total} registro${total !== 1 ? 's' : ''}`;
+        document.getElementById('page-info').textContent = `Página ${currentPage} de ${pages}`;
+        document.getElementById('btn-prev').disabled     = currentPage <= 1;
+        document.getElementById('btn-next').disabled     = currentPage >= pages;
+
+        const tbody = document.getElementById('tbl-body');
+        if (!slice.length) {
+            tbody.innerHTML = '<tr class="empty-row"><td colspan="15">No hay registros que coincidan con la búsqueda.</td></tr>'; return;
+        }
+        tbody.innerHTML = slice.map((r, i) => {
+            const dt = new Date(r.created_at);
+            const ts = dt.toLocaleDateString('es-CR') + ' ' +
+                       dt.toLocaleTimeString('es-CR', { hour:'2-digit', minute:'2-digit' });
+            return `<tr onclick='openModal(${JSON.stringify(r).replace(/'/g,"&#39;")})'>
+                <td>${start + i + 1}</td>
+                <td style="white-space:nowrap;font-size:.78rem">${ts}</td>
+                <td><strong>${esc(r.factura)}</strong></td>
+                <td>${badge(r.q1_atencion)}</td>
+                <td>${siNo(r.q2_amable)}</td>
+                <td>${siNo(r.q3_tiempo_atencion)}</td>
+                <td>${siNo(r.q4_menu)}</td>
+                <td>${badge(r.q5_calidad)}</td>
+                <td>${siNo(r.q6_presentacion)}</td>
+                <td>${siNo(r.q7_expectativas)}</td>
+                <td>${siNo(r.q8_tiempo_entrega)}</td>
+                <td>${badge(r.q9_sabor)}</td>
+                <td>${siNo(r.q10_bien_atendido)}</td>
+                <td class="mejoras-cell">${esc(r.q11_mejoras) || '<span style="color:#ccc">—</span>'}</td>
+                <td>${siNo(r.q12_recomienda)}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function changePage(dir) {
+        const pages = Math.ceil(filteredData.length / PAGE_SIZE);
+        currentPage = Math.max(1, Math.min(pages, currentPage + dir));
+        renderTable();
+    }
+
+    /* ════════ MODAL DE DETALLE ════════ */
+    function openModal(r) {
+        const dt = new Date(r.created_at);
+        const ts = dt.toLocaleDateString('es-CR', { weekday:'long', year:'numeric', month:'long', day:'numeric' }) +
+                   ' — ' + dt.toLocaleTimeString('es-CR', { hour:'2-digit', minute:'2-digit' });
+
+        document.getElementById('modal-title').textContent = `Respuesta — Factura ${r.factura}`;
+        document.getElementById('modal-meta').textContent  = ts;
+
+        document.getElementById('modal-body').innerHTML = `
+            <!-- Sección 1 -->
+            <div class="modal-section">
+                <div class="modal-section-title">Atención del personal</div>
+                ${qa('¿Cómo calificaría la atención del personal?', badge(r.q1_atencion))}
+                ${qa('¿El personal fue amable y cordial?',           siNo(r.q2_amable))}
+                ${qa('¿El tiempo de atención fue adecuado?',         siNo(r.q3_tiempo_atencion))}
+                ${qa('¿El personal mostró conocimiento del menú?',   siNo(r.q4_menu))}
+            </div>
+            <!-- Sección 2 -->
+            <div class="modal-section">
+                <div class="modal-section-title food">Calidad de la comida</div>
+                ${qa('¿Cómo calificaría la calidad de la comida?',    badge(r.q5_calidad))}
+                ${qa('¿La presentación de los platos fue atractiva?', siNo(r.q6_presentacion))}
+                ${qa('¿La comida cumplió con sus expectativas?',       siNo(r.q7_expectativas))}
+                ${qa('¿El tiempo de entrega fue adecuado?',           siNo(r.q8_tiempo_entrega))}
+                ${qa('¿Qué le pareció el sabor?',                     badge(r.q9_sabor))}
+            </div>
+            <!-- Sección 3 -->
+            <div class="modal-section">
+                <div class="modal-section-title general">Experiencia general</div>
+                ${qa('¿Se sintió bien atendido/a?',                   siNo(r.q10_bien_atendido))}
+                ${qaOpen('¿Qué podríamos mejorar?',                   r.q11_mejoras)}
+                ${qa('¿Recomendaría el restaurante?',                 siNo(r.q12_recomienda))}
+            </div>
+        `;
+
+        document.getElementById('detail-modal').classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function qa(question, answerHtml) {
+        return `<div class="qa-row">
+            <div class="qa-q">${question}</div>
+            <div class="qa-a">${answerHtml}</div>
+        </div>`;
+    }
+
+    function qaOpen(question, answer) {
+        const content = answer
+            ? `<div class="qa-a-open">${esc(answer)}</div>`
+            : `<div class="qa-a">—</div>`;
+        const cls = answer ? 'open-qa' : '';
+        return `<div class="qa-row ${cls}">
+            <div class="qa-q">${question}</div>
+            ${content}
+        </div>`;
+    }
+
+    function closeModalDirect() {
+        document.getElementById('detail-modal').classList.remove('open');
+        document.body.style.overflow = '';
+    }
+    function closeModal(e) {
+        if (e.target === document.getElementById('detail-modal')) closeModalDirect();
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModalDirect(); });
+
+    /* ════════ EXPORTAR A EXCEL ════════ */
+    function exportExcel() {
+        if (!allData.length) { alert('No hay datos para exportar.'); return; }
+
+        const wb = XLSX.utils.book_new();
+
+        /* ── Hoja 1: Respuestas ── */
+        const headers = [
+            'N°', 'Fecha y Hora', 'Factura',
+            'Atención Personal', 'Amabilidad', 'Tiempo Atención', 'Conocimiento Menú',
+            'Calidad Comida', 'Presentación', 'Expectativas', 'Tiempo Entrega', 'Sabor',
+            'Bien Atendido', 'Mejoras / Comentarios', 'Recomienda'
+        ];
+
+        const rows = allData.map((r, i) => {
+            const dt = new Date(r.created_at);
+            const ts = dt.toLocaleDateString('es-CR') + ' ' + dt.toLocaleTimeString('es-CR');
+            return [
+                i + 1, ts, r.factura,
+                r.q1_atencion, r.q2_amable, r.q3_tiempo_atencion, r.q4_menu,
+                r.q5_calidad, r.q6_presentacion, r.q7_expectativas, r.q8_tiempo_entrega, r.q9_sabor,
+                r.q10_bien_atendido, r.q11_mejoras || '', r.q12_recomienda
+            ];
+        });
+
+        const wsData = [headers, ...rows];
+        const ws     = XLSX.utils.aoa_to_sheet(wsData);
+
+        /* Ancho de columnas */
+        ws['!cols'] = [
+            {wch:5},  {wch:18}, {wch:14},
+            {wch:16}, {wch:12}, {wch:14}, {wch:18},
+            {wch:14}, {wch:14}, {wch:14}, {wch:14}, {wch:10},
+            {wch:14}, {wch:30}, {wch:12}
+        ];
+
+        /* Estilo de encabezados — relleno azul, texto blanco, negrita */
+        const headerRange = XLSX.utils.decode_range(`A1:O1`);
+        for (let C = headerRange.s.c; C <= headerRange.e.c; C++) {
+            const addr = XLSX.utils.encode_cell({ r: 0, c: C });
+            if (!ws[addr]) continue;
+            ws[addr].s = {
+                font:      { bold: true, color: { rgb: 'FFFFFF' }, sz: 11, name: 'Arial' },
+                fill:      { fgColor: { rgb: '1565C0' } },
+                alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+                border: {
+                    bottom: { style: 'thin', color: { rgb: 'FFFFFF' } }
+                }
+            };
+        }
+
+        /* Estilo de filas de datos */
+        rows.forEach((_, i) => {
+            const rowIdx = i + 1; // 0-based, row 0 = headers
+            const fillColor = i % 2 === 0 ? 'F5F7FA' : 'FFFFFF';
+            for (let C = 0; C < headers.length; C++) {
+                const addr = XLSX.utils.encode_cell({ r: rowIdx, c: C });
+                if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+                ws[addr].s = {
+                    font:      { sz: 10, name: 'Arial', color: { rgb: '374151' } },
+                    fill:      { fgColor: { rgb: fillColor } },
+                    alignment: { vertical: 'center', wrapText: C === 13 }
+                };
+            }
+        });
+
+        /* Altura de fila del encabezado */
+        ws['!rows'] = [{ hpt: 28 }];
+
+        XLSX.utils.book_append_sheet(wb, ws, 'Respuestas');
+
+        /* ── Hoja 2: Resumen ── */
+        const n      = allData.length;
+        const recSi  = allData.filter(r => r.q12_recomienda === 'Sí').length;
+        const atExc  = allData.filter(r => r.q1_atencion    === 'Excelente').length;
+        const comExc = allData.filter(r => r.q5_calidad     === 'Excelente').length;
+
+        const calcPct = (val) => n > 0 ? Math.round(val / n * 100) + '%' : '—';
+
+        const wsSummaryData = [
+            ['Resumen de Resultados', ''],
+            ['Generado el', new Date().toLocaleDateString('es-CR')],
+            ['', ''],
+            ['Métrica', 'Valor'],
+            ['Total de respuestas',       n],
+            ['Recomienda el restaurante', calcPct(recSi)],
+            ['Atención calificada Excelente', calcPct(atExc)],
+            ['Comida calificada Excelente',   calcPct(comExc)],
+            ['', ''],
+            ['Distribución — Atención del personal', ''],
+            ['Excelente', allData.filter(r => r.q1_atencion === 'Excelente').length],
+            ['Buena',     allData.filter(r => r.q1_atencion === 'Buena').length],
+            ['Regular',   allData.filter(r => r.q1_atencion === 'Regular').length],
+            ['Mala',      allData.filter(r => r.q1_atencion === 'Mala').length],
+            ['', ''],
+            ['Distribución — Calidad de la comida', ''],
+            ['Excelente', allData.filter(r => r.q5_calidad === 'Excelente').length],
+            ['Buena',     allData.filter(r => r.q5_calidad === 'Buena').length],
+            ['Regular',   allData.filter(r => r.q5_calidad === 'Regular').length],
+            ['Mala',      allData.filter(r => r.q5_calidad === 'Mala').length],
+        ];
+
+        const wsSummary = XLSX.utils.aoa_to_sheet(wsSummaryData);
+        wsSummary['!cols'] = [{ wch: 38 }, { wch: 14 }];
+        XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumen');
+
+        /* ── Descargar ── */
+        const fecha = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `encuesta-ctc-${fecha}.xlsx`);
+    }
+
+    /* ── Helpers ── */
+    function esc(v) {
+        if (!v) return '';
+        return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+    function badge(v) {
+        if (!v) return '<span style="color:#ccc">—</span>';
+        const map = { 'Excelente':'green','Buena':'blue','Bueno':'blue','Regular':'amber','Mala':'red','Malo':'red' };
+        return `<span class="badge badge-${map[v]||'gray'}">${esc(v)}</span>`;
+    }
+    function siNo(v) {
+        if (!v) return '<span style="color:#ccc">—</span>';
+        if (v === 'Sí') return `<span class="badge badge-green">Sí</span>`;
+        if (v === 'No') return `<span class="badge badge-red">No</span>`;
+        return `<span class="badge badge-gray">${esc(v)}</span>`;
+    }
+
+    boot();
+</script>
+</body>
+</html>
